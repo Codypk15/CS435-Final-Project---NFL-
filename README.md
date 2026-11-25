@@ -14,6 +14,7 @@ bash scripts/get_data.sh
 unset PYTHONPATH
 spark-submit --master spark://atlanta.cs.colostate.edu:30136 src/clean_pbp.py /nfl/pbp /nfl/clean 2>/dev/null
 spark-submit --master spark://atlanta.cs.colostate.edu:30136 src/join_participation.py /nfl/clean /nfl/participation /nfl/clean_part 2>/dev/null
+spark-submit --master spark://atlanta.cs.colostate.edu:30136 --driver-memory 4g --executor-memory 2g src/train_model.py /nfl/clean /nfl/p_pass_model 2>/dev/null
 ```
 
 `clean_pbp.py` keeps run and pass plays and drops penalties that wiped out the play, special teams, kneels, spikes,
@@ -26,3 +27,20 @@ lists scrambles as play_type run. `is_scramble` is there if we want to rerun thi
 `join_participation.py` adds formation, number of RB/TE/WR, defenders in the box, and number of DBs to the 2016-2025
 plays. Formation names changed in 2023 so they're grouped into shotgun, under_center, pistol, and other. Only pre-snap
 columns are used (no pass rushers, pressure, routes, or coverage). Output is /nfl/clean_part (342,498 plays).
+
+`train_model.py` is part 1. For each season from 2005 to 2025 it trains on every earlier season and predicts that
+season, so every p_pass comes from a model that never saw the play. It tunes logistic regression and random forest on
+1999-2004 only, compares them to two simple baselines (league pass rate, and pass rate by down and distance) and to
+nflverse's xpass, and uses whichever model has the lower log loss for p_pass. Shotgun and no_huddle are not features
+here since part 3 tests those.
+
+Outputs:
+- /nfl/p_pass_model: every 2005-2025 play with p_pass, p_actual (chance of the call that was made), surprise
+  (1 - p_actual), surprising (1 if p_actual < 0.5), EPA, and the situation columns. Split by season.
+- /nfl/p_pass_model_metrics: log loss, Brier score and AUC per season for both models (csv)
+- /nfl/p_pass_model_calibration: predicted vs actual pass rate in 10 bins (csv)
+
+To get a csv out of HDFS: `hadoop fs -getmerge /nfl/p_pass_model_metrics metrics.csv`
+
+For the 2016-2025 version (train 2016-2018 first, predict 2019-2025) add `2016 2019` to the end of the command and
+use a different output folder, like /nfl/p_pass_model_2016.

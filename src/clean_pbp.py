@@ -16,11 +16,11 @@ SEASONS = list(range(1999, 2026))
 spark = SparkSession.builder.appName("NFL_clean_pbp").getOrCreate()
 spark.sparkContext.setLogLevel("ERROR")
 
-STRING_COLS = ["game_id", "season_type", "posteam", "defteam", "home_team", "play_type"]
+STRING_COLS = ["game_id", "season_type", "posteam", "defteam", "home_team", "play_type", "home_coach", "away_coach"]
 NUM_COLS = ["play_id", "season", "week", "drive", "qtr", "down", "ydstogo", "yardline_100", "goal_to_go",
             "quarter_seconds_remaining", "half_seconds_remaining", "game_seconds_remaining",
             "score_differential", "posteam_timeouts_remaining", "defteam_timeouts_remaining",
-            "shotgun", "no_huddle", "wp",
+            "shotgun", "no_huddle", "wp", "xpass",
             "qb_dropback", "qb_scramble", "qb_kneel", "qb_spike", "two_point_attempt", "aborted_play",
             "epa"]
 
@@ -69,6 +69,7 @@ clean = (df
          .withColumn("is_scramble", F.coalesce(F.col("qb_scramble"), F.lit(0.0)).cast("int"))
          .withColumn("is_playoff", (F.col("season_type") == "POST").cast("int"))
          .withColumn("is_home", (F.col("posteam") == F.col("home_team")).cast("int"))
+         .withColumn("posteam_coach", F.when(F.col("is_home") == 1, F.col("home_coach")).otherwise(F.col("away_coach")))
          .drop("qb_dropback", "qb_scramble", "qb_kneel", "qb_spike", "two_point_attempt", "aborted_play")
          .cache())
 n_clean = clean.count()
