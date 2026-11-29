@@ -7,7 +7,7 @@ From nflverse (https://github.com/nflverse/nflverse-data/releases)
 - Participation, 2016-2025: 10 parquet files, 478,989 plays (formation, personnel, defenders in box)
 
 ## Running
-Run these from the repo folder on atlanta with the cluster up.
+Run these from the repo folder on namenode (atlanta for these examples)  with the cluster up.
 
 ```
 bash scripts/get_data.sh
@@ -44,3 +44,18 @@ To get a csv out of HDFS: `hadoop fs -getmerge /nfl/p_pass_model_metrics metrics
 
 For the 2016-2025 version (train 2016-2018 first, predict 2019-2025) add `2016 2019` to the end of the command and
 use a different output folder, like /nfl/p_pass_model_2016.
+
+## Part 2: surprise and EPA
+Run the Part 2 analysis on the out-of-sample Part 1 predictions:
+
+```
+spark-submit --master spark://atlanta.cs.colostate.edu:30136 src/analyze_surprise.py \
+  /nfl/p_pass_model_2016 /nfl/surprise_epa
+```
+
+By default this analyzes seasons 2016-2025. It compares raw EPA means and play counts for surprising and predictable
+calls at pass-probability cutoffs 0.4, 0.5, and 0.6; reports game-clustered adjusted OLS effects for all plays,
+passes, and runs, with and without scrambles; and estimates the continuous surprise effect (`1 - p_actual`).
+The adjusted models control for down, yards to go, field position, play type (except within pass/run-only analyses),
+score differential, quarter, offense, and season. Results are written to `headline_results/` as CSV and
+`raw_vs_adjusted.svg` as the primary 0.5-cutoff raw-versus-adjusted plot.
