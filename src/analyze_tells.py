@@ -297,7 +297,6 @@ def epa_row(df, name, treatment, include_play_type=False, include_look=False):
 
 
 core_raw = spark.read.parquet(CLEAN)
-coverage(core_raw, "core", ["shotgun", "no_huddle"])
 core = prepare(core_raw).cache()
 print("Core complete plays:", core.count())
 
@@ -311,7 +310,6 @@ if not EPA_ONLY:
     save_csv(rolling_auc(part, "part_base", "part_plus", "formation_personnel"),
              "auc_participation_by_season")
     pass_share_by_down(core, "shotgun", "shotgun_pass_share_by_down")
-    pass_share_by_down(core, "no_huddle", "no_huddle_pass_share_by_down")
     ranked_tells(core, part)
 
 epa = []

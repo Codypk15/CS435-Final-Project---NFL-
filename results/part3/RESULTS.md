@@ -18,7 +18,7 @@ These are the biggest pass-rate differences for plays on the same down and in th
 | Six or fewer defenders in the box | +29.0 points |
 | Pistol formation | −27.3 points |
 
-No huddle had an **11.9-point pass-rate difference**. On first down, 64.9% of shotgun plays were passes versus 32.8% without shotgun. On third down, it was 87.8% versus 22.1%. [Shotgun by down](shotgun_pass_share_by_down.csv) · [No huddle by down](no_huddle_pass_share_by_down.csv)
+No huddle had an **11.9-point pass-rate difference**. On first down, 64.9% of shotgun plays were passes versus 32.8% without shotgun. On third down, it was 87.8% versus 22.1%. [Shotgun by down](shotgun_pass_share_by_down.csv)
 
 ## EPA when teams break the pattern
 
