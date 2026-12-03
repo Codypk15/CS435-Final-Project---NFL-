@@ -53,9 +53,19 @@ spark-submit --master spark://atlanta.cs.colostate.edu:30136 src/analyze_surpris
   /nfl/p_pass_model_2016 /nfl/surprise_epa
 ```
 
-By default this analyzes seasons 2016-2025. It compares raw EPA means and play counts for surprising and predictable
+This analyzes seasons 2016-2025. It compares raw EPA means and play counts for surprising and predictable
 calls at pass-probability cutoffs 0.4, 0.5, and 0.6; reports game-clustered adjusted OLS effects for all plays,
 passes, and runs, with and without scrambles; and estimates the continuous surprise effect (`1 - p_actual`).
 The adjusted models control for down, yards to go, field position, play type (except within pass/run-only analyses),
 score differential, quarter, offense, and season. Results are written to `headline_results/` as CSV and
 `raw_vs_adjusted.svg` as the primary 0.5-cutoff raw-versus-adjusted plot.
+
+
+TO PULL RESULTS FROM HDFS USE THIS 
+ hdfs dfs -getmerge /nfl/surprise_epa/headline_results headline_results.csv 
+
+ RESULTS BREIFLY 
+ Using the 0.5 surprise cutoff, surprising plays had a raw mean EPA of 0.037 versus 0.010 for predictable plays, a difference of +0.027 EPA/play. After adjustment for down, distance, field position, play type, score differential, quarter, offense, and season, surprising plays were associated with +0.018 EPA/play (95% game-clustered CI: +0.009 to +0.028; 242,547 plays across 1,960 games).
+
+ reminder EPA is expected points added. There's around a average of 60 plays per game per team. That means if around half of your plays were a surprise youre expected to score .6 more points than if it wasnt, holding everything else constant. 
+

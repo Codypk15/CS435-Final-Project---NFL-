@@ -121,7 +121,7 @@ def fit_clustered_ols(df, treatment, include_play_type):
 
 
 def raw_summary(df):
-    rows = {int(row["surprising"]): row for row in (
+    rows = {int(row["surprising"]): row.asDict() for row in (
         df.groupBy("surprising")
         .agg(F.count("*").alias("n"), F.avg("epa").alias("mean_epa"))
         .collect()
