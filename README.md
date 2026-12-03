@@ -69,3 +69,5 @@ TO PULL RESULTS FROM HDFS USE THIS
 
  reminder EPA is expected points added. There's around a average of 60 plays per game per team. That means if around half of your plays were a surprise youre expected to score .6 more points than if it wasnt, holding everything else constant. 
 
+ The pooled estimate hides a run/pass difference. At 0.5, the adjusted run estimate is +0.024 (CI +0.009 to +0.039), while the pass estimate is -0.004 (CI -0.023 to +0.015). The pass interval includes zero, so there’s no clear adjusted pass association in that row.
+
