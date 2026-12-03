@@ -53,7 +53,7 @@ spark-submit --master spark://atlanta.cs.colostate.edu:30136 src/analyze_surpris
   /nfl/p_pass_model_2016 /nfl/surprise_epa
 ```
 
-This analyzes seasons 2016-2025. It compares raw EPA means and play counts for surprising and predictable
+This analyzes the held-out 2019-2025 seasons in `/nfl/p_pass_model_2016`. It compares raw EPA means and play counts for surprising and predictable
 calls at pass-probability cutoffs 0.4, 0.5, and 0.6; reports game-clustered adjusted OLS effects for all plays,
 passes, and runs, with and without scrambles; and estimates the continuous surprise effect (`1 - p_actual`).
 The adjusted models control for down, yards to go, field position, play type (except within pass/run-only analyses),
@@ -70,4 +70,15 @@ TO PULL RESULTS FROM HDFS USE THIS
  reminder EPA is expected points added. There's around a average of 60 plays per game per team. That means if around half of your plays were a surprise youre expected to score .6 more points than if it wasnt, holding everything else constant. 
 
  The pooled estimate hides a run/pass difference. At 0.5, the adjusted run estimate is +0.024 (CI +0.009 to +0.039), while the pass estimate is -0.004 (CI -0.023 to +0.015). The pass interval includes zero, so there’s no clear adjusted pass association in that row.
+
+## Part 3: formation and tempo
+
+This part checks whether shotgun, no huddle, formation, and personnel help predict a run or pass. It trains a logistic regression on past seasons and tests each season from 2019–2025. It also compares EPA for shotgun runs and under-center passes, using the same situation controls as Part 2. The full results and data sources are in [results/part3/RESULTS.md](results/part3/RESULTS.md).
+
+Run this after the cleaning and participation scripts:
+
+```
+spark-submit --master spark://atlanta.cs.colostate.edu:30136 --driver-memory 4g --executor-memory 2g \
+  src/analyze_tells.py /nfl/clean /nfl/clean_part /nfl/formation_tempo
+```
 

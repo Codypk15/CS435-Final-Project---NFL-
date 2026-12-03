@@ -1,17 +1,21 @@
 # Step 1: load nflverse play-by-play (1999-2025) and build the cleaned run/pass table
-# usage: spark-submit src/clean_pbp.py <input_dir> <output_dir>
+# usage: spark-submit src/clean_pbp.py <input_dir> <output_dir> [first_season last_season]
 import sys
 
 from pyspark.sql import SparkSession
 from pyspark.sql import functions as F
 
 if len(sys.argv) < 3:
-    print("usage: clean_pbp.py <input_dir> <output_dir>")
+    print("usage: clean_pbp.py <input_dir> <output_dir> [first_season last_season]")
     sys.exit(1)
 
 IN = sys.argv[1]
 OUT = sys.argv[2]
-SEASONS = list(range(1999, 2026))
+FIRST_SEASON = int(sys.argv[3]) if len(sys.argv) > 3 else 1999
+LAST_SEASON = int(sys.argv[4]) if len(sys.argv) > 4 else 2025
+SEASONS = list(range(FIRST_SEASON, LAST_SEASON + 1))
+if not SEASONS:
+    raise ValueError("first_season must be no later than last_season")
 
 spark = SparkSession.builder.appName("NFL_clean_pbp").getOrCreate()
 spark.sparkContext.setLogLevel("ERROR")
