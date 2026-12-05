@@ -1,4 +1,4 @@
-# CS445-Final-Project---NFL-
+# CS435-Final-Project---NFL-
 Final project for CS445. Does predictable NFL play calling hurt offensive EPA?
 
 ## Data
@@ -66,10 +66,6 @@ TO PULL RESULTS FROM HDFS USE THIS
 
  RESULTS BREIFLY 
  Using the 0.5 surprise cutoff, surprising plays had a raw mean EPA of 0.037 versus 0.010 for predictable plays, a difference of +0.027 EPA/play. After adjustment for down, distance, field position, play type, score differential, quarter, offense, and season, surprising plays were associated with +0.018 EPA/play (95% game-clustered CI: +0.009 to +0.028; 242,547 plays across 1,960 games).
-
- reminder EPA is expected points added. There's around a average of 60 plays per game per team. That means if around half of your plays were a surprise youre expected to score .6 more points than if it wasnt, holding everything else constant. 
-
- The pooled estimate hides a run/pass difference. At 0.5, the adjusted run estimate is +0.024 (CI +0.009 to +0.039), while the pass estimate is -0.004 (CI -0.023 to +0.015). The pass interval includes zero, so there’s no clear adjusted pass association in that row.
 
 ## Part 3: formation and tempo
 
