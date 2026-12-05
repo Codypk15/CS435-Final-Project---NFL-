@@ -21,7 +21,7 @@ if len(sys.argv) < 3:
 
 CLEAN = sys.argv[1]
 OUT = sys.argv[2]
-TRAIN_START = int(sys.argv[3]) if len(sys.argv) > 4 else 1999
+TRAIN_START = int(sys.argv[3]) if len(sys.argv) > 3 else 1999
 FIRST_TEST = int(sys.argv[4]) if len(sys.argv) > 4 else 2005
 LAST_TEST = 2025
 

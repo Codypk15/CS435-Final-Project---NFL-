@@ -14,7 +14,7 @@ from pyspark.ml.regression import LinearRegression
 
 P_PASS, CLEAN, OUT = sys.argv[1:4]
 MOVES = {"OAK": "LV", "SD": "LAC", "STL": "LA"}
-RESULTS = "/s/parsons/g/under/willache/SparkPi/src/main/java/org/example/CS445-Final-Project---NFL--main/CS445-Final-Project---NFL--main/results/part4/team_predictability"
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results", "part4", "team_predictability")
 os.makedirs(RESULTS, exist_ok=True)
 
 spark = SparkSession.builder.appName("NFL_team_tendencies").getOrCreate()

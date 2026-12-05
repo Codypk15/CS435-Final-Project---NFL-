@@ -13,7 +13,7 @@ from pyspark.ml.feature import VectorAssembler
 from pyspark.ml.regression import RandomForestRegressor
 
 P_PASS, OUT = sys.argv[1:3]
-RESULTS = "/s/parsons/g/under/willache/SparkPi/src/main/java/org/example/CS445-Final-Project---NFL--main/CS445-Final-Project---NFL--main/results/part4/predictability_advisor"
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results", "part4", "predictability_advisor")
 os.makedirs(RESULTS, exist_ok=True)
 
 spark = SparkSession.builder.appName("NFL_predictability_advisor").getOrCreate()

@@ -1,5 +1,5 @@
 # CS435-Final-Project---NFL-
-Final project for CS445. Does predictable NFL play calling hurt offensive EPA?
+Final project for CS435 (Introduction to Big Data, Fall 2026). Does predictable NFL play calling hurt offensive EPA?
 
 ## Data
 From nflverse (https://github.com/nflverse/nflverse-data/releases)
@@ -61,17 +61,25 @@ score differential, quarter, offense, and season. Results are written to `headli
 `raw_vs_adjusted.svg` as the primary 0.5-cutoff raw-versus-adjusted plot.
 
 
-TO PULL RESULTS FROM HDFS USE THIS 
- hdfs dfs -getmerge /nfl/surprise_epa/headline_results headline_results.csv 
+To pull the results out of HDFS:
 
- RESULTS BREIFLY 
- Using the 0.5 surprise cutoff, surprising plays had a raw mean EPA of 0.037 versus 0.010 for predictable plays, a difference of +0.027 EPA/play. After adjustment for down, distance, field position, play type, score differential, quarter, offense, and season, surprising plays were associated with +0.018 EPA/play (95% game-clustered CI: +0.009 to +0.028; 242,547 plays across 1,960 games).
+```
+hdfs dfs -getmerge /nfl/surprise_epa/headline_results headline_results.csv
+```
+
+### Results
+Using the 0.5 surprise cutoff, surprising plays had a raw mean EPA of 0.037 versus 0.010 for predictable plays, a difference of +0.027 EPA/play. After adjustment for down, distance, field position, play type, score differential, quarter, offense, and season, surprising plays were associated with +0.018 EPA/play (95% game-clustered CI: +0.009 to +0.028; 242,547 plays across 1,960 games).
 
 ## Part 3: formation and tempo
 
 This part checks whether shotgun, no huddle, formation, and personnel help predict a run or pass. It trains a logistic regression on past seasons and tests each season from 2019–2025. It also compares EPA for shotgun runs and under-center passes, using the same situation controls as Part 2. The full results and data sources are in [results/part3/RESULTS.md](results/part3/RESULTS.md).
 
 Run this after the cleaning and participation scripts:
+
+```
+spark-submit --master spark://atlanta.cs.colostate.edu:30136 --driver-memory 4g --executor-memory 2g \
+  src/analyze_tells.py /nfl/clean /nfl/clean_part /nfl/formation_tempo
+```
 
 ______________________________________________________________________________________________________________________________
 
