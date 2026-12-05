@@ -77,8 +77,159 @@ This part checks whether shotgun, no huddle, formation, and personnel help predi
 
 Run this after the cleaning and participation scripts:
 
-```
-spark-submit --master spark://atlanta.cs.colostate.edu:30136 --driver-memory 4g --executor-memory 2g \
-  src/analyze_tells.py /nfl/clean /nfl/clean_part /nfl/formation_tempo
+______________________________________________________________________________________________________________________________
+
+## Part 4: team and play-caller predictability
+
+Parts 1-3 look at single plays. Part 4 looks at whole teams and coaches. It uses the out-of-sample 2019-2025
+predictions from Part 1 (`/nfl/p_pass_model_2016`) and has three scripts:
+
+| Script | Question |
+|---|---|
+| `analyze_teams.py` | Which team-seasons and head coaches were most predictable, and do predictable offenses have lower EPA? |
+| `predictability_advisor.py` | At a given moment of a game, is a surprising or a predictable call expected to gain more EPA, and did teams that followed that advice do better in 2024-2025? |
+| `predictability_epa_model.py` | Do predictable teams lose more EPA as the game goes on? Compares linear, ridge, and logistic regression. |
+
+### Terms
+- **Predictability**: the average of `|p_pass - 0.5|` over a team's plays. 0 means every call was a coin flip for the
+  model and 0.5 means the model was sure every time. Higher means easier to predict.
+- **Match share**: share of plays where the call went the way the model leaned (`1 - surprising`).
+- **Head coach**: the `posteam_coach` with the most plays in that team-season, so an interim coach only counts if they
+  ran most of the season.
+- **Desperation of play (`dop`)**: `1 - wp`, the offense's chance of losing before the snap.
+- Relocated teams are relabeled (OAK to LV, SD to LAC, STL to LA) so each franchise stays one team across seasons.
+
+### Requirements
+Part 4 scripts (`analyze_teams.py`, `predictability_advisor.py`, `predictability_epa_model.py`) use:
+
+| Package | Used for |
+|---|---|
+| `pyspark` (incl. `pyspark.ml`) | Spark DataFrames and ML models. Comes with the cluster's Spark install; do not pip install it |
+| `numpy` | Needed by `pyspark.ml`; also used for the regression line and chart arrays |
+| `pandas` | `toPandas()` and writing the CSV results |
+| `matplotlib` | Charts saved as PNG |
+| `os`, `sys` | Python standard library, nothing to install |
+
+matplotlib also needs these packages: `python-dateutil`, `cycler`, `kiwisolver`, `fonttools`, `contourpy`, `pyparsing`, `packaging`, `pillow`.
+
+Install them with the same Python that Spark uses:
+
+```bash
+PY=/usr/local/python/3.13.5/bin/python
+$PY -m pip install --user numpy pandas matplotlib python-dateutil cycler kiwisolver fonttools contourpy pyparsing packaging pillow
+$PY -m pip check
 ```
 
+### Running
+Run Part 1 with the `2016 2019` option first so `/nfl/p_pass_model_2016` exists. Run `analyze_teams.py` before
+`predictability_epa_model.py`, because the EPA model reads the team-season table it writes. The output folders below
+are examples; any HDFS path works.
+
+```bash
+PY=/usr/local/python/3.13.5/bin/python
+MASTER=spark://atlanta.cs.colostate.edu:30136
+unset PYTHONPATH
+
+spark-submit --master $MASTER --conf spark.pyspark.python=$PY \
+  src/analyze_teams.py /nfl/p_pass_model_2016 /nfl/clean /nfl/team_predictability 2>/dev/null
+
+spark-submit --master $MASTER --conf spark.pyspark.python=$PY \
+  src/predictability_advisor.py /nfl/p_pass_model_2016 /nfl/predictability_advisor 2>/dev/null
+
+spark-submit --master $MASTER --conf spark.pyspark.python=$PY \
+  src/predictability_epa_model.py /nfl/p_pass_model_2016 /nfl/team_predictability/team_season \
+  /nfl/predictability_epa_model 2>/dev/null
+```
+
+| Script | Arguments, in order |
+|---|---|
+| `analyze_teams.py` | Part 1 predictions, cleaned plays (for prior-season EPA), HDFS output folder |
+| `predictability_advisor.py` | Part 1 predictions, HDFS output folder |
+| `predictability_epa_model.py` | Part 1 predictions, `team_season` table from `analyze_teams.py`, HDFS output folder |
+
+The scripts read these columns from the Part 1 output: `season`, `posteam`, `posteam_coach`, `qtr`, `down`,
+`ydstogo`, `yardline_100`, `game_seconds_remaining`, `score_differential`, `wp`, `is_pass`, `p_pass`, `surprising`,
+`epa`.
+
+### Where the results go
+The CSVs and charts are written straight into the repo on the machine where you run `spark-submit`, so there is no
+`getmerge` step. Only the team-season table and the trained models go to HDFS.
+
+```
+results/part4/
+├── team_predictability/        analyze_teams.py
+├── predictability_advisor/     predictability_advisor.py
+└── predictability_epa_model/   predictability_epa_model.py
+```
+
+### `analyze_teams.py`: team and coach predictability
+Builds one row per team-season with its predictability, match share, EPA per play, head coach, and the previous
+season's EPA per play. It then checks how predictability relates to EPA, what happens to predictability after a
+coaching change, which coaches are the most and least predictable, and whether teams get more predictable after
+halftime.
+
+HDFS: `<output>/team_season` (parquet, used by `predictability_epa_model.py`)
+
+`results/part4/team_predictability/`:
+
+| File | Contents |
+|---|---|
+| `team_season.csv` | Every team-season: plays, predictability, match_share, epa_per_play, coach, prior_epa |
+| `predictability_vs_epa.csv` | For predictability and match share: raw correlation with EPA/play, then a regression of EPA/play on the score plus prior-season EPA (coefficient, standard error, p-value, prior-EPA coefficient, R², number of team-seasons) |
+| `coach_change_summary.csv`, `coach_change.png` | Season-to-season change in predictability for teams that kept their head coach vs. teams with a new one (mean change and mean absolute change) |
+| `coaching_case_studies.csv` | Every head-coach change: old and new coach, predictability and EPA/play before and after, sorted by the biggest rise in predictability |
+| `leaderboard.csv`, `leaderboard.png` | Every head coach with 1,000+ plays: seasons, teams, predictability, match share, EPA/play. The chart shows the 10 most and 10 least predictable |
+| `halves.csv`, `halves_summary.csv` | Predictability in the first vs. second half for each team-season, and the share of team-seasons that got more predictable after halftime (overtime counts as second half) |
+| `team_season_scatter.png` | Predictability vs. EPA/play for every team-season, with a fitted line and the correlation in the title |
+
+### `predictability_advisor.py`: when to be surprising
+Trains two random forests that predict EPA from quarter, time remaining, desperation, down, distance, and field
+position: one on predictable calls only and one on surprising calls only (50 trees, depth 6, at least 200 plays per
+leaf). Both are trained on 2019-2023 and applied to 2024-2025. For each test play:
+
+- `gain_if_surprising` = `epa_if_surprising - epa_if_predictable`
+- the advice is a surprising call if the gain is above 0, otherwise a predictable one
+- the play `followed` the advice if the call actually made matched it
+
+HDFS: `<output>/model_predictable`, `<output>/model_surprising`
+
+`results/part4/predictability_advisor/`:
+
+| File | Contents |
+|---|---|
+| `followed_vs_not.csv`, `followed_vs_not.png` | Play count and mean EPA for each combination of advice and whether it was followed |
+| `advice_by_quarter_dop.csv` | By quarter (5 = overtime) and desperation bucket (width 0.2): plays, share of plays where the advice was a surprising call, average expected gain |
+| `advice_heatmap.png` | Average expected gain from a surprising call by quarter and desperation. Blue favors a surprising call, red a predictable one |
+
+### `predictability_epa_model.py`: does predictability cost more late in games?
+Joins every regulation play (quarters 1-4) to its team-season predictability (`team_pred`) and adds how much of the
+game has been played (`elapsed = 1 - game_seconds_remaining / 3600`) and the interaction `team_pred × elapsed`.
+A negative interaction coefficient means EPA falls faster over the game for more predictable teams. Controls are down
+(one-hot), yards to go, field position, score differential, and pass vs. run.
+
+Three models are trained on 2019-2023 and tested on 2024-2025:
+
+| Model | Target |
+|---|---|
+| Linear regression | EPA |
+| Ridge regression (`regParam=0.1`) | EPA |
+| Logistic regression | Success (EPA > 0) |
+
+All three are compared by test AUC for predicting success (linear and ridge use their predicted EPA as the score).
+RMSE on EPA is reported for linear and ridge. The model with the highest AUC is saved to `<output>/best_model`.
+The logistic coefficients are on the log-odds scale, so they can't be compared directly with the linear and ridge ones.
+
+`results/part4/predictability_epa_model/`:
+
+| File | Contents |
+|---|---|
+| `model_comparison.csv` | Test AUC, test RMSE, and the coefficients on `team_pred`, `elapsed`, and `team_pred × elapsed` for each model, best first |
+| `epa_by_quarter_and_predictability.csv`, `epa_by_quarter.png` | Mean EPA per play in each quarter for the least, middle, and most predictable thirds of team-seasons |
+
+### Limitations
+- `posteam_coach` is the head coach, who isn't always the one calling plays, so the leaderboard ranks head coaches,
+  not play-callers.
+- The advisor compares what surprising and predictable calls averaged in similar situations. Teams choose when to be
+  surprising, so it describes what happened and is not a causal estimate.
+- `team_pred` for 2024 and 2025 is computed from those seasons' own plays, so that feature isn't fully out of sample
+  in the EPA model's test set.
